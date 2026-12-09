@@ -129,7 +129,7 @@ $demos = $props['demos'] ?? [];
                                         $name_lc = strtolower($name);
 
                                         $preview = isset($demo['import_preview_image_url']) ? (string) $demo['import_preview_image_url'] : '';
-                                        $preview_url = isset($demo['preview_url']) ? (string) $demo['preview_url'] : '';
+                                        $preview_url = P::url($demo['preview_url'] ?? '');
 
                                         $demo_categories = [];
                                         if (!empty($demo['categories']) && is_array($demo['categories']))
@@ -167,14 +167,23 @@ $demos = $props['demos'] ?? [];
                                                         <button type="submit" class="wui-button wui-di-primary-button js-wui-di-import-button"><?php print($translate('Import Demo')); ?></button>
                                                     </form>
                                                     <?php if ($preview_url !== ''): ?>
-                                                        <a class="wui-button wui-button--secondary wui-di-secondary-button" href="<?php echo P::url($preview_url); ?>" target="_blank" rel="noopener noreferrer"><?php print($translate('Preview')); ?></a>
+                                                        <a class="wui-button wui-button--secondary wui-di-secondary-button" href="<?php echo $preview_url; ?>" target="_blank" rel="noopener noreferrer"><?php print($translate('Preview')); ?></a>
                                                     <?php endif; ?>
                                                 </div>
                                             </div>
 
                                             <div class="wui-di__gl-item-footer">
                                                 <div class="wui-di__gl-item-meta">
-                                                    <h4 class="wui-di__gl-item-title"><?php echo P::escape($name); ?></h4>
+                                                    <h4 class="wui-di__gl-item-title">
+                                                        <?php if ($preview_url !== ''): ?>
+                                                            <a class="wui-di__gl-item-preview" href="<?php echo $preview_url; ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo sprintf($translate('%s (opens in a new tab)'), P::escape($name)); ?>">
+                                                                <span><?php echo P::escape($name); ?></span>
+                                                                <span class="dashicons dashicons-external" aria-hidden="true"></span>
+                                                            </a>
+                                                        <?php else: ?>
+                                                            <?php echo P::escape($name); ?>
+                                                        <?php endif; ?>
+                                                    </h4>
                                                     <?php if ($demo_categories): ?>
                                                         <div class="wui-di__gl-item-tags">
                                                             <?php foreach ($demo_categories as $demo_category): ?>
