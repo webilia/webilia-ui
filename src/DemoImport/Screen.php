@@ -9,6 +9,7 @@ use Webilia\UI\Support\Presentation as P;
 final class Screen
 {
     public const LABELS = [
+        '%s (opens in a new tab)',
         '%s import completed',
         'Active',
         'After import',
