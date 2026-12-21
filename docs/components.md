@@ -66,7 +66,9 @@ Use native checkbox and radio inputs. Associate help/error text with the control
 
 ## PHP renderers
 
-`Header::render(array $props)` accepts `title`, `home_url`, trusted `mark_html`, optional `actions` (`label`, `url`, `variant`, `new_tab`), `nav_label`, and `nav` (`label`, `url`, `active`). Empty or unsupported URLs are omitted. Navigation uses `aria-current="page"` for the active link.
+`Header::render(array $props)` accepts `title`, `home_url`, trusted `mark_html`, optional `actions` (`label`, `url`, `variant`, `new_tab`), `nav_label`, and `nav` (`label`, `url`, `active`). Empty or unsupported URLs are omitted. Navigation uses `aria-current="page"` for the active link. A link or button action can use `variant: unstyled` and supply its product classes through `class`. An icon button accepts an `icon_url` for a decorative product mark. Links and navigation items accept an `icon` name. Navigation items also accept `badge` and `badge_label`, or one level of nested `items`. Load the `header-navigation` WordPress component or `dist/js/header.js` for Escape and outside-click handling on groups. Set `nav_scroll` for a single scrolling row of links.
+
+Use the trusted HTML slots `title_html`, `brand_actions_html`, `before_actions_html`, and `after_actions_html` for product-supplied markup. Brand actions sit beside the brand link.
 
 `Breadcrumb::render(array $props)` accepts `items` in ancestor-to-current order, each with `label` and optional `url`, plus optional `aria_label` and `class`. The last item is always plain text with `aria-current="page"`; earlier items become links when their URLs are safe. Supply translated labels and navigation name from the product. Place the breadcrumb above the page's main section:
 
@@ -204,6 +206,8 @@ WebiliaUI.announcements.init(document.getElementById('product-announcements'), {
 ```
 
 `load` runs when opened; the returned controller also exposes `refresh()`. Failed retrieval/dismissal shows the configured error. Dates use localized relative calendar days in the browser’s timezone. When `items` is omitted, initialization uses the item data embedded by the PHP renderer. Numeric and string IDs are normalized to strings. Successful dismissals survive older in-flight load results and move matching IDs in mounted centers within the same scope only after persistence succeeds. Transport callbacks own authorization and HTML sanitization. Repeated initialization returns the existing controller.
+
+With `dismissDuration` set in milliseconds, a transport callback can await its second argument after persistence succeeds and before refreshing the list. This collapses the card when reduced motion is inactive. `labels.dismiss_error` can provide a separate dismissal message. A consumer that presents the message elsewhere can cancel the bubbling `wui:announcement:dismiss-error` event to suppress the inline message.
 
 `DeactivationFeedbackDialog::render()` accepts `id`, `title`, `class` (consumer theme classes), `description`, `reasons` (keyed by reason code), `disclosure`, optional `privacy_url`/`support_url`, and `labels`. Each reason contains `title`, optional icon name, and optional `placeholder` enabling an optional details textarea. Labels include `reason`, `details`, `skip`, `cancel`, `submit`, `close`, `privacy`, and `support`. Translate the disclosure and explain that submitting sends the site URL, selected reason and optional comments to Webilia.
 

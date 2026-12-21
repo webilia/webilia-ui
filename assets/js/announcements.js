@@ -6,6 +6,29 @@ function safeUrl(value) {
   catch { return ''; }
 }
 
+async function collapseCard(card, duration) {
+  if (!(duration > 0) || !card.animate || !card.offsetHeight ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const animation = card.animate([
+    { height: `${card.offsetHeight}px`, overflow: 'hidden' },
+    { height: '0px', paddingBlock: '0px', borderBlockWidth: '0px', overflow: 'hidden' },
+  ], { duration, easing: 'ease-in-out', fill: 'forwards' });
+  await animation.finished.catch(() => {
+    // The card may already have been replaced by a refresh or hidden by a tab switch.
+  });
+}
+
+export function updateCount(modal, count) {
+  const total = modal.querySelector('[data-wui-announcement-total]');
+  if (total) total.textContent = String(count);
+  for (const button of document.querySelectorAll('[data-wui-modal-open]')) {
+    if (button.dataset.wuiModalOpen !== modal.id) continue;
+    const badge = button.querySelector('[data-wui-announcement-count]');
+    if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+    if (button.dataset.wuiCountLabel) button.setAttribute('aria-label', button.dataset.wuiCountLabel.replace('{count}', String(count)));
+  }
+}
+
 export function init(modal, options = {}) {
   if (instances.has(modal)) return instances.get(modal);
   const root = modal.querySelector('[data-wui-announcement-center]');
@@ -27,6 +50,7 @@ export function init(modal, options = {}) {
 
   function dates() {
     for (const time of root.querySelectorAll('[data-wui-announcement-date]')) {
+      if (options.serverDates) continue;
       const timestamp = Date.parse(time.dateTime);
       if (!Number.isFinite(timestamp)) continue;
       const calendarDay = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -62,24 +86,26 @@ export function init(modal, options = {}) {
         description.innerHTML = item.description_html || '';
         const time = document.createElement('time'); time.dateTime = item.date || ''; time.dataset.wuiAnnouncementDate = ''; time.textContent = item.date_label || '';
         card.append(icon, title, description, time);
+        const actions = document.createElement('div');
+        actions.className = 'wui-announcement__actions';
         const url = safeUrl(item.url || '');
         if (item.url && url && item.cta_label) {
-          const cta = document.createElement('a'); cta.className = 'wui-button wui-button--secondary'; cta.href = url; cta.textContent = item.cta_label; card.append(cta);
+          const cta = document.createElement('a'); cta.className = 'wui-button wui-button--secondary'; cta.href = url; cta.textContent = item.cta_label; cta.dataset.wuiAnnouncementCta = '';
+          if (item.new_tab) {
+            cta.target = '_blank';
+            cta.rel = 'noopener noreferrer';
+          }
+          actions.append(cta);
         }
         if (item.state === 'active') {
-          const button = document.createElement('button'); button.type = 'button'; button.className = 'wui-button wui-button--tertiary'; button.dataset.wuiAnnouncementDismiss = ''; button.textContent = labels.dismiss; card.append(button);
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'wui-button wui-button--tertiary'; button.dataset.wuiAnnouncementDismiss = ''; button.textContent = labels.dismiss; actions.append(button);
         }
+        if (actions.children.length) card.append(actions);
         list.append(card);
       }
-      if (!selected.length) { const empty = document.createElement('p'); empty.textContent = labels[`empty_${list.dataset.wuiAnnouncementList}`]; list.append(empty); }
+      if (!selected.length) { const empty = document.createElement('p'); empty.dataset.wuiAnnouncementEmpty = ''; empty.textContent = labels[`empty_${list.dataset.wuiAnnouncementList}`]; list.append(empty); }
     }
-    const count = items.filter(item => item.state === 'active').length;
-    for (const button of document.querySelectorAll('[data-wui-modal-open]')) {
-      if (button.dataset.wuiModalOpen !== modal.id) continue;
-      const badge = button.querySelector('[data-wui-announcement-count]');
-      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
-      if (button.dataset.wuiCountLabel) button.setAttribute('aria-label', button.dataset.wuiCountLabel.replace('{count}', String(count))); 
-    }
+    updateCount(modal, items.filter(item => item.state === 'active').length);
     dates(); select(tab);
   }
 
@@ -97,13 +123,20 @@ export function init(modal, options = {}) {
     if (button) { select(button.dataset.wuiAnnouncementTab); return; }
     const dismiss = event.target.closest('[data-wui-announcement-dismiss]');
     if (!dismiss || !options.dismiss || dismiss.disabled) return;
-    const id = dismiss.closest('[data-wui-announcement-id]').dataset.wuiAnnouncementId;
+    const card = dismiss.closest('[data-wui-announcement-id]');
+    const id = card.dataset.wuiAnnouncementId;
     dismiss.disabled = true;
     try {
-      await options.dismiss(id);
+      await options.dismiss(id, () => collapseCard(card, options.dismissDuration));
       document.dispatchEvent(new CustomEvent('wui:announcement:dismissed', { detail: { id, scope: options.scope || modal.id } }));
       status.textContent = ''; tabs.find(button => button.dataset.wuiAnnouncementTab === tab)?.focus();
-    } catch { status.textContent = labels.error; dismiss.disabled = false; }
+    } catch {
+      const message = labels.dismiss_error || labels.error;
+      if (root.dispatchEvent(new CustomEvent('wui:announcement:dismiss-error', {
+        bubbles: true, cancelable: true, detail: { message },
+      }))) status.textContent = message;
+      dismiss.disabled = false;
+    }
   });
   root.addEventListener('keydown', event => {
     const current = tabs.indexOf(event.target);

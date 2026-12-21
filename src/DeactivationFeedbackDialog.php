@@ -16,9 +16,10 @@ final class DeactivationFeedbackDialog
         $details = '';
         foreach (($props['reasons'] ?? []) as $key => $reason) {
             $reasonId = $id . '-reason-' . md5((string) $key);
+            $icon = preg_replace('/^wui-icon--/', '', $reason['icon'] ?? 'question');
             $body .= '<label class="wui-deactivation__choice" for="' . Html::escape($reasonId) . '">'
                 . '<input type="radio" name="reason" id="' . Html::escape($reasonId) . '" value="' . Html::escape($key) . '">'
-                . '<span class="wui-deactivation__icon ' . Html::escape(Html::className('wui-icon wui-icon--' . ($reason['icon'] ?? 'question')))
+                . '<span class="wui-deactivation__icon ' . Html::escape(Html::className('wui-icon wui-icon--' . $icon))
                 . '" aria-hidden="true"></span><span class="wui-deactivation__reason-title">'
                 . Html::escape($reason['title'] ?? '') . '</span></label>';
             if (!empty($reason['placeholder'])) {
@@ -46,6 +47,7 @@ final class DeactivationFeedbackDialog
             . Html::escape($labels['submit'] ?? 'Submit & Deactivate') . '</button></div>';
         return Modal::render(['id' => $id, 'title' => $props['title'] ?? 'Deactivation feedback',
             'description' => $props['description'] ?? '', 'close_label' => $labels['close'] ?? 'Close dialog',
+            'close_button' => $props['close_button'] ?? true,
             'class' => 'wui-deactivation ' . ($props['class'] ?? ''), 'body_html' => $body, 'footer_html' => $footer]);
     }
 }

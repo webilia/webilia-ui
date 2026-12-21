@@ -38,9 +38,12 @@ final class AnnouncementCenter
             $body .= '<p data-wui-announcement-empty' . ($items ? ' hidden' : '') . '>'
                 . Html::escape($labels['empty_' . $tab] ?? 'No announcements.') . '</p></div>';
         }
+        $count = isset($props['active_count']) ? max(0, (int) $props['active_count']) : null;
         return Modal::render([
             'id' => $id, 'title' => $props['title'] ?? 'Announcements',
             'close_label' => $labels['close'] ?? 'Close announcements',
+            'close_icon_url' => $props['close_icon_url'] ?? '',
+            'title_suffix_html' => $count === null ? '' : '<span class="wui-badge" data-wui-announcement-total aria-hidden="true">' . $count . '</span>',
             'class' => 'wui-announcements ' . ($props['class'] ?? ''), 'body_html' => $body . '</div>',
         ]);
     }
@@ -57,15 +60,18 @@ final class AnnouncementCenter
             . '</h3><div class="wui-announcement__description">' . ($item['description_html'] ?? '') . '</div>';
         $html .= '<time datetime="' . Html::escape($item['date'] ?? '') . '" data-wui-announcement-date>'
             . Html::escape($item['date_label'] ?? '') . '</time>';
+        $actions = '';
         $url = Html::url($item['url'] ?? '');
         if ($url !== '' && !empty($item['cta_label'])) {
-            $html .= '<a class="wui-button wui-button--secondary" href="' . $url . '">'
+            $external = !empty($item['new_tab']) ? ' target="_blank" rel="noopener noreferrer"' : '';
+            $actions .= '<a class="wui-button wui-button--secondary" data-wui-announcement-cta href="' . $url . '"' . $external . '>'
                 . Html::escape($item['cta_label']) . '</a>';
         }
         if ($active) {
-            $html .= '<button type="button" class="wui-button wui-button--tertiary" data-wui-announcement-dismiss>'
+            $actions .= '<button type="button" class="wui-button wui-button--tertiary" data-wui-announcement-dismiss>'
                 . Html::escape($labels['dismiss'] ?? 'Dismiss') . '</button>';
         }
+        if ($actions !== '') $html .= '<div class="wui-announcement__actions">' . $actions . '</div>';
         return $html . '</article>';
     }
 }

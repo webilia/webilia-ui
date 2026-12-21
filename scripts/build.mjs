@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '..');
 const cssDir = resolve(root, 'dist/css');
 const jsDir = resolve(root, 'dist/js');
 const styles = ['tokens', 'layout', 'buttons', 'header', 'breadcrumb', 'forms', 'surfaces', 'badge', 'notice', 'feedback', 'modal', 'icons', 'toast', 'announcements', 'deactivation', 'settings-panel', 'settings-customizer', 'demo-import'];
-const scripts = ['modal', 'busy', 'toast', 'notice', 'announcements', 'deactivation', 'settings-panel', 'demo-import'];
+const scripts = ['header', 'modal', 'busy', 'toast', 'notice', 'announcements', 'deactivation', 'settings-panel', 'demo-import'];
 
 await mkdir(cssDir, { recursive: true });
 await mkdir(jsDir, { recursive: true });
@@ -33,7 +33,7 @@ for (const name of scripts) {
   });
   const source = result.outputFiles[0].text;
   const exportName = name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-  const autoInit = ['modal', 'notice'].includes(name) ? '__wuiModule.init(document);' : '';
+  const autoInit = ['header', 'modal', 'notice'].includes(name) ? '__wuiModule.init(document);' : '';
   const wrapped = `(function (global) {\n  global.WebiliaUI = global.WebiliaUI || {};\n  if (global.WebiliaUI.${exportName}) return;\n${source}\n  global.WebiliaUI.${exportName} = __wuiModule;\n  ${autoInit}\n})(window);\n`;
   await writeFile(resolve(jsDir, `${name}.js`), wrapped);
 }

@@ -41,6 +41,10 @@ final class Modal
                 . Html::escape($descriptionId) . '">' . Html::escape($props['description']) . '</p></div>';
             $describedBy = ' aria-describedby="' . Html::escape($descriptionId) . '"';
         }
+        $titleSuffix = (string) ($props['title_suffix_html'] ?? '');
+        if ($titleSuffix !== '') $heading = '<div class="wui-modal__heading-row">' . $heading . $titleSuffix . '</div>';
+        $closeIcon = Html::url($props['close_icon_url'] ?? '');
+        $closeMark = $closeIcon === '' ? '<span aria-hidden="true">&times;</span>' : '<img src="' . $closeIcon . '" alt="">';
         $footer = !empty($props['footer_html'])
             ? '<div class="wui-modal__footer">' . (string) $props['footer_html'] . '</div>'
             : '';
@@ -50,7 +54,7 @@ final class Modal
             . '<div class="' . Html::escape($panelClass) . '" role="dialog" aria-modal="true" aria-labelledby="' . Html::escape($titleId) . '"' . $describedBy . ' tabindex="-1">'
             . '<div class="wui-modal__header">' . $heading
             . ($closeButton ? '<button type="button" class="wui-button wui-button--icon wui-modal__close" data-wui-modal-close aria-label="'
-                . Html::escape($props['close_label'] ?? 'Close dialog') . '"><span aria-hidden="true">&times;</span></button>' : '') . '</div>'
+                . Html::escape($props['close_label'] ?? 'Close dialog') . '">' . $closeMark . '</button>' : '') . '</div>'
             . $formOpen . '<div class="' . Html::escape($bodyClass) . '">' . (string) ($props['body_html'] ?? '') . '</div>'
             . $footer . ($formOpen !== '' ? '</form>' : '') . '</div></div>';
     }
