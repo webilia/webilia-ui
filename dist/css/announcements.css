@@ -5,7 +5,7 @@
 
 .wui.wui-announcements .wui-modal__panel {
   margin-inline-start: auto;
-  inline-size: min(100%, 480px);
+  inline-size: min(var(--wui-announcements-max-width, 100%), var(--wui-announcements-width, 480px));
   max-block-size: 100vh;
   block-size: 100%;
   border-radius: 0;
@@ -29,6 +29,24 @@
   display: block;
   margin-block: var(--wui-space-3);
   color: var(--wui-color-muted);
+}
+
+.wui .wui-announcement__content {
+  min-inline-size: 0;
+}
+
+.wui .wui-announcement__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--wui-space-4);
+}
+
+.wui .wui-announcement__heading-title {
+  display: flex;
+  align-items: center;
+  gap: var(--wui-space-2);
+  min-inline-size: 0;
 }
 
 .wui .wui-announcement__description img {

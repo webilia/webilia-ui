@@ -22,7 +22,8 @@ final class Assets
         'deactivation' => ['style' => 'deactivation', 'script' => 'deactivation', 'requires' => ['modal', 'forms', 'icons']],
         'layout' => ['style' => 'layout'],
         'buttons' => ['style' => 'buttons'],
-        'header' => ['style' => 'header', 'requires' => ['buttons', 'icons']],
+        'header' => ['style' => 'header', 'requires' => ['buttons', 'icons', 'badge']],
+        'header-navigation' => ['script' => 'header', 'requires' => ['header']],
         'breadcrumb' => ['style' => 'breadcrumb'],
         'forms' => ['style' => 'forms'],
         'surfaces' => ['style' => 'surfaces'],
@@ -35,6 +36,11 @@ final class Assets
         'busy' => ['style' => 'feedback', 'script' => 'busy'],
         'modal' => ['style' => 'modal', 'script' => 'modal', 'requires' => ['buttons']],
     ];
+
+    public static function supports(string $component): bool
+    {
+        return isset(self::COMPONENTS[$component]);
+    }
 
     /**
      * Enqueue only selected modules. $packageUrl points to this package's root URL.
@@ -62,7 +68,7 @@ final class Assets
                 wp_enqueue_style($handle, $base . $path, [], Version::VALUE);
                 $vendorHandles[] = $handle;
             }
-            self::style($item['style'], $base, $vendorHandles);
+            if (isset($item['style'])) self::style($item['style'], $base, $vendorHandles);
             if (isset($item['script'])) {
                 $handle = 'webilia-ui-v1-' . $item['script'];
                 $deps = in_array($item['script'], ['announcements', 'deactivation'], true) ? ['webilia-ui-v1-modal'] : [];

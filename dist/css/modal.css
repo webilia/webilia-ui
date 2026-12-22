@@ -63,6 +63,13 @@
   line-height: 1.4;
 }
 
+.wui .wui-modal__close > :where(img) {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  object-fit: contain;
+}
+
 .wui .wui-modal__body {
   padding: var(--wui-space-5);
   overflow: auto;

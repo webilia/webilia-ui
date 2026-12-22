@@ -72,7 +72,7 @@ function focusable(modal) {
 }
 
 function focusFirst(modal) {
-  const preferred = modal.querySelector('[autofocus]');
+  const preferred = modal.querySelector('[data-wui-modal-autofocus], [autofocus]');
   const first = preferred || focusable(modal)[0] || modal.querySelector('.wui-modal__panel');
   first?.focus();
 }

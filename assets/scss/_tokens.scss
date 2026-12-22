@@ -49,6 +49,23 @@
   box-sizing: border-box;
 }
 
+.wui:where(.wp-admin *) {
+    $controls: (
+        '[class^="wui-"]', '[class*=" wui-"]',
+        '.wui-header *', '.wui-notice__message *', '.wui-announcement__description *',
+        '.wui-deactivation__links *', '.wui-deactivation__choice *', '.wui-choice *',
+        '.wui-sp-panel-field-control *', '.wui-di-switch *', '.wui-di-nav-wrapper *', '.wui-di-sub-tabs *'
+    );
+
+    // Let component focus styles override the admin baseline.
+    :where(a, select, textarea):where(#{$controls}):focus,
+    input:where([type]):where(#{$controls}):focus,
+    :is(.button, .button-primary, .button-secondary, .button-link):where(#{$controls}):where(.wp-core-ui *):focus {
+        outline: revert;
+        box-shadow: none;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wui { --wui-transition-fast: 0ms; }
 }
