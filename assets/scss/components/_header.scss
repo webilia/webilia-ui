@@ -65,7 +65,7 @@
 .wui .wui-header__group-links {
     position: absolute;
     inset-block-start: 100%;
-    inset-inline-end: 0;
+    inset-inline-start: var(--wui-header-menu-offset, 0px);
     z-index: 20;
     min-inline-size: max(100%, 12rem);
     max-inline-size: min(20rem, 80vw);
