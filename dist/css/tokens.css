@@ -49,7 +49,7 @@
 }
 
 .wui:where(.wp-admin *) :where(a, select, textarea):where([class^=wui-], [class*=" wui-"], .wui-header *, .wui-notice__message *, .wui-announcement__description *, .wui-deactivation__links *, .wui-deactivation__choice *, .wui-choice *, .wui-sp-panel-field-control *, .wui-di-switch *, .wui-di-nav-wrapper *, .wui-di-sub-tabs *):focus,
-.wui:where(.wp-admin *) input[type]:where([class^=wui-], [class*=" wui-"], .wui-header *, .wui-notice__message *, .wui-announcement__description *, .wui-deactivation__links *, .wui-deactivation__choice *, .wui-choice *, .wui-sp-panel-field-control *, .wui-di-switch *, .wui-di-nav-wrapper *, .wui-di-sub-tabs *):focus,
+.wui:where(.wp-admin *) input:where([type]):where([class^=wui-], [class*=" wui-"], .wui-header *, .wui-notice__message *, .wui-announcement__description *, .wui-deactivation__links *, .wui-deactivation__choice *, .wui-choice *, .wui-sp-panel-field-control *, .wui-di-switch *, .wui-di-nav-wrapper *, .wui-di-sub-tabs *):focus,
 .wui:where(.wp-admin *) :is(.button, .button-primary, .button-secondary, .button-link):where([class^=wui-], [class*=" wui-"], .wui-header *, .wui-notice__message *, .wui-announcement__description *, .wui-deactivation__links *, .wui-deactivation__choice *, .wui-choice *, .wui-sp-panel-field-control *, .wui-di-switch *, .wui-di-nav-wrapper *, .wui-di-sub-tabs *):where(.wp-core-ui *):focus {
   outline: revert;
   box-shadow: none;

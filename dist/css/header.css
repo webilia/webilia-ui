@@ -141,6 +141,13 @@
   display: inline-flex;
 }
 
+.wui .wui-header__action-mark :where(img) {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  object-fit: contain;
+}
+
 .wui .wui-header__icon-action .wui-badge {
   position: absolute;
   inset-block-start: -8px;
@@ -156,8 +163,16 @@
   overflow-x: auto;
 }
 
-.wui .wui-header__nav--scroll > .wui-header__nav-link {
+.wui .wui-header__nav--scroll:has(> .wui-header__group) {
+  align-items: flex-start;
+}
+
+.wui .wui-header__nav--scroll > :is(.wui-header__nav-link, .wui-header__group) {
   flex: 0 0 auto;
+}
+
+.wui .wui-header__nav--scroll > .wui-header__nav-link,
+.wui .wui-header__nav--scroll > .wui-header__group > summary {
   white-space: nowrap;
 }
 
@@ -214,6 +229,11 @@
 .wui .wui-header__group-links > a {
   display: flex;
   overflow-wrap: anywhere;
+}
+
+.wui .wui-header__nav--scroll .wui-header__group-links {
+  position: static;
+  min-inline-size: 0;
 }
 
 .wui .wui-header__icon-action .wui-badge[hidden] {

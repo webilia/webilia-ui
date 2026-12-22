@@ -31,6 +31,24 @@
   color: var(--wui-color-muted);
 }
 
+.wui .wui-announcement__content {
+  min-inline-size: 0;
+}
+
+.wui .wui-announcement__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--wui-space-4);
+}
+
+.wui .wui-announcement__heading-title {
+  display: flex;
+  align-items: center;
+  gap: var(--wui-space-2);
+  min-inline-size: 0;
+}
+
 .wui .wui-announcement__description img {
   max-inline-size: 100%;
   block-size: auto;

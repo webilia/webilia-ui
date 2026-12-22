@@ -33,6 +33,7 @@ export function init(modal, options = {}) {
   if (instances.has(modal)) return instances.get(modal);
   const root = modal.querySelector('[data-wui-announcement-center]');
   if (!root) return null;
+  const groupHeading = root.hasAttribute('data-wui-announcement-group-heading');
   const labels = { dismiss: 'Dismiss', loading: 'Loading…', error: 'Announcements are unavailable. Try again later.', empty_active: 'No active announcements.', empty_dismissed: 'No dismissed announcements.', ...options.labels };
   const dismissedIds = new Set();
   function normalize(items) {
@@ -85,7 +86,18 @@ export function init(modal, options = {}) {
         // This is the documented trusted HTML slot; transports must sanitize before returning it.
         description.innerHTML = item.description_html || '';
         const time = document.createElement('time'); time.dateTime = item.date || ''; time.dataset.wuiAnnouncementDate = ''; time.textContent = item.date_label || '';
-        card.append(icon, title, description, time);
+        let content = card;
+        if (groupHeading) {
+          content = document.createElement('div'); content.className = 'wui-announcement__content';
+          const heading = document.createElement('div'); heading.className = 'wui-announcement__heading';
+          const titleGroup = document.createElement('div'); titleGroup.className = 'wui-announcement__heading-title';
+          titleGroup.append(icon, title);
+          heading.append(titleGroup, time);
+          content.append(heading, description);
+          card.append(content);
+        } else {
+          content.append(icon, title, description, time);
+        }
         const actions = document.createElement('div');
         actions.className = 'wui-announcement__actions';
         const url = safeUrl(item.url || '');
@@ -100,7 +112,7 @@ export function init(modal, options = {}) {
         if (item.state === 'active') {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'wui-button wui-button--tertiary'; button.dataset.wuiAnnouncementDismiss = ''; button.textContent = labels.dismiss; actions.append(button);
         }
-        if (actions.children.length) card.append(actions);
+        if (actions.children.length) content.append(actions);
         list.append(card);
       }
       if (!selected.length) { const empty = document.createElement('p'); empty.dataset.wuiAnnouncementEmpty = ''; empty.textContent = labels[`empty_${list.dataset.wuiAnnouncementList}`]; list.append(empty); }

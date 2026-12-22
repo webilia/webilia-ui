@@ -134,6 +134,17 @@ test('server-rendered items survive dismissal without duplicating initialization
   assert.equal(modal.querySelectorAll('[data-wui-announcement-list="dismissed"] article').length, 2);
 });
 
+test('grouped announcement headings survive replacing the initial cards from a refresh', async () => {
+  const html = execFileSync('php', ['-r', `require '${root}/tests/php/bootstrap.php'; echo \\Webilia\\UI\\AnnouncementCenter::render(['id' => 'seeded', 'group_heading' => true, 'active' => [['id' => 1, 'title' => 'Initial notice']]]);`], { encoding: 'utf8' });
+  const { window: w } = await browser(html); const modal = w.document.getElementById('seeded');
+  const heading = '.wui-announcement__content > .wui-announcement__heading';
+  assert.equal(modal.querySelector(`${heading} h3`).textContent, 'Initial notice');
+  const api = w.WebiliaUI.announcements.init(modal, { load: async () => ({ items: [{ ...item, title: 'Updated notice' }] }) });
+  await api.refresh();
+  assert.equal(modal.querySelector(`${heading} h3`).textContent, 'Updated notice');
+  assert.ok(modal.querySelector(`${heading} time`));
+});
+
 test('reopening owns new submission controls despite an older pending request', async () => {
   const { window: w } = await browser(); const modal = w.document.getElementById('feedback');
   const pending = []; let completed = 0;

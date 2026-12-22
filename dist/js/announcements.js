@@ -62,6 +62,7 @@ var __wuiModule = (() => {
     if (instances.has(modal)) return instances.get(modal);
     const root = modal.querySelector("[data-wui-announcement-center]");
     if (!root) return null;
+    const groupHeading = root.hasAttribute("data-wui-announcement-group-heading");
     const labels = { dismiss: "Dismiss", loading: "Loading\u2026", error: "Announcements are unavailable. Try again later.", empty_active: "No active announcements.", empty_dismissed: "No dismissed announcements.", ...options.labels };
     const dismissedIds = /* @__PURE__ */ new Set();
     function normalize(items2) {
@@ -118,7 +119,21 @@ var __wuiModule = (() => {
           time.dateTime = item.date || "";
           time.dataset.wuiAnnouncementDate = "";
           time.textContent = item.date_label || "";
-          card.append(icon, title, description, time);
+          let content = card;
+          if (groupHeading) {
+            content = document.createElement("div");
+            content.className = "wui-announcement__content";
+            const heading = document.createElement("div");
+            heading.className = "wui-announcement__heading";
+            const titleGroup = document.createElement("div");
+            titleGroup.className = "wui-announcement__heading-title";
+            titleGroup.append(icon, title);
+            heading.append(titleGroup, time);
+            content.append(heading, description);
+            card.append(content);
+          } else {
+            content.append(icon, title, description, time);
+          }
           const actions = document.createElement("div");
           actions.className = "wui-announcement__actions";
           const url = safeUrl(item.url || "");
@@ -142,7 +157,7 @@ var __wuiModule = (() => {
             button.textContent = labels.dismiss;
             actions.append(button);
           }
-          if (actions.children.length) card.append(actions);
+          if (actions.children.length) content.append(actions);
           list.append(card);
         }
         if (!selected.length) {

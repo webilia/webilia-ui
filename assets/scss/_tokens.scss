@@ -59,7 +59,7 @@
 
     // Let component focus styles override the admin baseline.
     :where(a, select, textarea):where(#{$controls}):focus,
-    input[type]:where(#{$controls}):focus,
+    input:where([type]):where(#{$controls}):focus,
     :is(.button, .button-primary, .button-secondary, .button-link):where(#{$controls}):where(.wp-core-ui *):focus {
         outline: revert;
         box-shadow: none;
