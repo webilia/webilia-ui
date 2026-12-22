@@ -88,9 +88,13 @@ final class Header
             $class = 'wui-header__nav-link' . ($active ? ' is-active' : '');
             $label = self::icon($item) . Html::escape($item['label']);
             if (!empty($item['badge'])) {
-                $label .= '<span class="wui-badge wui-header__nav-badge" data-wui-header-badge title="'
-                    . Html::escape($item['badge_label'] ?? '') . '"><span data-wui-header-count>' . (int) $item['badge']
-                    . '</span></span>';
+                $badgeClass = Html::className('wui-badge wui-header__nav-badge ' . ($item['badge_class'] ?? ''));
+                $badgeLabel = Html::escape($item['badge_label'] ?? '');
+                $tooltip = !empty($item['badge_tooltip']) ? ' data-wui-header-badge-label="' . $badgeLabel . '"'
+                    : ' title="' . $badgeLabel . '"';
+                $accessibleLabel = !empty($item['badge_tooltip']) ? '<span class="wui-header__badge-label">' . $badgeLabel . '</span>' : '';
+                $label .= '<span class="' . Html::escape($badgeClass) . '" data-wui-header-badge' . $tooltip
+                    . '><span data-wui-header-count>' . (int) $item['badge'] . '</span>' . $accessibleLabel . '</span>';
             }
 
             $children = $groups && !empty($item['items']) ? self::navigation($item['items'], false) : '';

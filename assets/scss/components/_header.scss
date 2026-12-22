@@ -46,6 +46,7 @@
     background: var(--wui-color-primary);
     color: var(--wui-color-on-primary);
 }
+.wui .wui-header__badge-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .wui .wui-header__group { position: relative; }
 .wui .wui-header__group > summary { cursor: pointer; list-style: none; }

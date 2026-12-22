@@ -10,7 +10,10 @@ final class DeactivationFeedbackDialog
         $id = (string) ($props['id'] ?? '');
         $formId = $id . '-form';
         $labels = $props['labels'] ?? [];
+        $error = '<p role="alert" data-wui-feedback-error></p>';
+        $errorFirst = !empty($props['error_first']);
         $body = '<form id="' . Html::escape($formId) . '" data-wui-deactivation-feedback>'
+            . ($errorFirst ? $error : '')
             . '<fieldset class="wui-deactivation__reasons"><legend class="wui-deactivation__legend">'
             . Html::escape($labels['reason'] ?? 'Reason') . '</legend>';
         $details = '';
@@ -38,8 +41,9 @@ final class DeactivationFeedbackDialog
                 . Html::escape($labels[$name] ?? $label) . '</a>';
         }
         if ($links !== '') $body .= '<div class="wui-deactivation__links">' . $links . '</div>';
-        $body .= '<p role="alert" data-wui-feedback-error></p></form>';
-        $footer = '<button type="button" class="wui-button wui-button--tertiary" data-wui-feedback-skip>'
+        $body .= ($errorFirst ? '' : $error) . '</form>';
+        $focusSkip = !empty($props['focus_skip']) ? ' data-wui-modal-autofocus' : '';
+        $footer = '<button type="button" class="wui-button wui-button--tertiary" data-wui-feedback-skip' . $focusSkip . '>'
             . Html::escape($labels['skip'] ?? 'Skip & Deactivate') . '</button>'
             . '<div class="wui-deactivation__submit-actions"><button type="button" class="wui-button wui-button--secondary" data-wui-modal-close>'
             . Html::escape($labels['cancel'] ?? 'Cancel') . '</button>'

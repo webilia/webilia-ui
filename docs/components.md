@@ -70,6 +70,8 @@ Use native checkbox and radio inputs. Associate help/error text with the control
 
 Use the trusted HTML slots `title_html`, `brand_actions_html`, `before_actions_html`, and `after_actions_html` for product-supplied markup. Brand actions sit beside the brand link.
 
+For a styled badge tooltip, pass `badge_class` and set `badge_tooltip` to `true`. The badge exposes its label in `data-wui-header-badge-label` and includes screen-reader text.
+
 `Breadcrumb::render(array $props)` accepts `items` in ancestor-to-current order, each with `label` and optional `url`, plus optional `aria_label` and `class`. The last item is always plain text with `aria-current="page"`; earlier items become links when their URLs are safe. Supply translated labels and navigation name from the product. Place the breadcrumb above the page's main section:
 
 ```php
@@ -210,6 +212,8 @@ WebiliaUI.announcements.init(document.getElementById('product-announcements'), {
 With `dismissDuration` set in milliseconds, a transport callback can await its second argument after persistence succeeds and before refreshing the list. This collapses the card when reduced motion is inactive. `labels.dismiss_error` can provide a separate dismissal message. A consumer that presents the message elsewhere can cancel the bubbling `wui:announcement:dismiss-error` event to suppress the inline message.
 
 `DeactivationFeedbackDialog::render()` accepts `id`, `title`, `class` (consumer theme classes), `description`, `reasons` (keyed by reason code), `disclosure`, optional `privacy_url`/`support_url`, and `labels`. Each reason contains `title`, optional icon name, and optional `placeholder` enabling an optional details textarea. Labels include `reason`, `details`, `skip`, `cancel`, `submit`, `close`, `privacy`, and `support`. Translate the disclosure and explain that submitting sends the site URL, selected reason and optional comments to Webilia.
+
+`focus_skip` sets initial focus on the Skip button. `error_first` places the error before the reason choices.
 
 Load `modal.js` before `deactivation.js`, or enqueue `deactivation`:
 
