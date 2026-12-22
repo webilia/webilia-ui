@@ -92,9 +92,11 @@ final class Header
                 $badgeLabel = Html::escape($item['badge_label'] ?? '');
                 $tooltip = !empty($item['badge_tooltip']) ? ' data-wui-header-badge-label="' . $badgeLabel . '"'
                     : ' title="' . $badgeLabel . '"';
-                $accessibleLabel = !empty($item['badge_tooltip']) ? '<span class="wui-header__badge-label">' . $badgeLabel . '</span>' : '';
+                $accessibleLabel = !empty($item['badge_tooltip']) && $badgeLabel !== ''
+                    ? '<span class="wui-header__badge-label">' . $badgeLabel . '</span>' : '';
+                $countHidden = $accessibleLabel !== '' ? ' aria-hidden="true"' : '';
                 $label .= '<span class="' . Html::escape($badgeClass) . '" data-wui-header-badge' . $tooltip
-                    . '><span data-wui-header-count>' . (int) $item['badge'] . '</span>' . $accessibleLabel . '</span>';
+                    . '><span data-wui-header-count' . $countHidden . '>' . (int) $item['badge'] . '</span>' . $accessibleLabel . '</span>';
             }
 
             $children = $groups && !empty($item['items']) ? self::navigation($item['items'], false) : '';
