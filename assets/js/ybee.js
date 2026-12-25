@@ -57,7 +57,10 @@ export function mount(script) {
     let cursor = 0;
     let acknowledgedCursor = 0;
     let generation = 0;
-    let syncing = false;
+    let syncing;
+    let catchingUp = false;
+    let unreadRefresh = 0;
+    let unreadDirty = false;
     let sending = false;
     let replyExpectation = '';
     let lastLauncher;
@@ -161,16 +164,16 @@ export function mount(script) {
         launcher.setAttribute('aria-label', count ? 'Open YBee, ' + count + ' unread' : 'Open YBee');
     }
 
-    function schedule(delay = 12000) {
+    function schedule(delay = catchingUp ? 5000 : 12000) {
         clearTimeout(timer);
         if (!active() || !['Messages', 'Thread'].includes(screen)) return;
         timer = setTimeout(async () => {
             const version = generation;
-            let nextDelay = 12000;
+            let nextDelay;
             try {
-                if (!syncing && !sending) {
+                if (syncing !== version && !sending) {
                     if (screen === 'Thread') await syncMessages(version);
-                    if (screen === 'Messages') await listCases(version);
+                    else if (screen === 'Messages') await listCases(version);
                 }
             } catch {
                 if (version === generation) say('Reconnecting to support…');
@@ -259,40 +262,71 @@ export function mount(script) {
     }
 
     async function syncMessages(version) {
-        if (!selected || !idPattern.test(selected)) return;
+        if (!selected || !idPattern.test(selected) || syncing === version) return;
         const thread = '/conversations/' + selected;
-        syncing = true;
+        const epoch = session;
+        const messages = content.querySelector('.messages');
+        const previousCursor = cursor;
+        syncing = version;
         try {
-            const result = await json(thread + '/messages?limit=50&after=' + cursor);
-            if (version !== generation || !dialog.open) return;
-            const messages = content.querySelector('.messages');
-            for (const message of result.data) {
-                if (message.cursor > cursor) {
-                    messages.append(renderMessage(message));
-                    cursor = message.cursor;
+            // Catch up in batches to stay within the API's per-minute limit.
+            for (let page = 0; page < 3; page++) {
+                const after = cursor;
+                const result = await json(thread + '/messages?limit=50&after=' + after);
+                if (version !== generation || !dialog.open) return;
+                for (const message of result.data) {
+                    if (message.cursor > cursor) {
+                        messages.append(renderMessage(message));
+                        cursor = message.cursor;
+                    }
                 }
+                catchingUp = cursor > after && result.next_after === cursor;
+                if (!catchingUp || !active()) break;
             }
             if (active()) {
-                if (result.data.length) messages.lastElementChild?.scrollIntoView({ block: 'nearest' });
+                if (cursor > previousCursor) messages.lastElementChild?.scrollIntoView({ block: 'nearest' });
                 if (cursor > acknowledgedCursor) {
                     const read = cursor;
                     const body = new FormData();
                     body.set('message_cursor', String(read));
                     await json(thread + '/read', { method: 'POST', body });
+                    if (epoch !== session) return;
                     if (version === generation) acknowledgedCursor = read;
+                    unreadDirty = true;
                 }
+                await refreshUnread();
             }
             if (version === generation) say('');
         } finally {
-            syncing = false;
+            if (syncing === version) syncing = undefined;
+        }
+    }
+
+    async function loadCases(before = null) {
+        if (before) return json('/conversations?limit=25&before=' + before);
+        const epoch = session;
+        const sequence = ++unreadRefresh;
+        const result = await json('/conversations?limit=25');
+        if (epoch === session && sequence === unreadRefresh) {
+            setUnread(result.data);
+            unreadDirty = false;
+        }
+        return result;
+    }
+
+    async function refreshUnread() {
+        if (!unreadDirty) return;
+        try {
+            await loadCases();
+        } catch {
+            // Retry alongside the next thread poll or when returning to Home.
         }
     }
 
     async function listCases(version, list = content.querySelector('.case-list'), before = null) {
-        const result = await json('/conversations?limit=25' + (before ? '&before=' + before : ''));
+        const result = await loadCases(before);
         if (version !== generation || !dialog.open) return;
         if (!before) {
-            setUnread(result.data);
             // Leave older pages and keyboard focus in place during background refresh.
             if (list.dataset.browsingOlder || list.contains(root.activeElement)) return;
             list.replaceChildren();
@@ -329,6 +363,7 @@ export function mount(script) {
         const version = ++generation;
         clearTimeout(timer);
         screen = name;
+        catchingUp = false;
         for (const [tab, navButton] of navButtons) {
             navButton.setAttribute('aria-pressed', String(tab === name || (tab === 'Messages' && name === 'Thread')));
         }
@@ -336,6 +371,7 @@ export function mount(script) {
         content.replaceChildren();
         try {
             if (name === 'Home') {
+                refreshUnread();
                 content.append(element('h3', greeting || 'How can we help?'));
                 const expectation = element('p', replyExpectation);
                 content.append(expectation);
@@ -439,6 +475,8 @@ export function mount(script) {
         session++;
         generation++;
         token = null;
+        unreadDirty = false;
+        setUnread([]);
         selected = null;
         content.replaceChildren();
         clearTimeout(timer);

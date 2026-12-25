@@ -18,12 +18,12 @@ function deferred() {
     return { promise, resolve };
 }
 
-async function withWidget(browser, onRequest, check) {
+async function withWidget(browser, onRequest, check, { quickPoll = true } = {}) {
     const page = await browser.newPage();
     page.setDefaultTimeout(7000);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(() => {
+    if (quickPoll) await page.addInitScript(() => {
         const original = window.setTimeout.bind(window);
         window.setTimeout = (fn, delay, ...args) =>
             original(fn, [1000, 12000, 30000].includes(delay) ? 250 : delay, ...args);
@@ -151,6 +151,67 @@ async function lateReadRetriesWithoutNewMessages(browser) {
     });
 }
 
+async function longThreadCatchesUpOnOpen(browser) {
+    const replies = Array.from({ length: 120 }, (_, index) => ({
+        cursor: index + 1, author: 'agent', body: 'History message ' + (index + 1),
+    }));
+    const fetchedAfter = [];
+    await withWidget(browser, (route, url, parsed) => {
+        if (url !== path + '/messages' || route.request().method() !== 'GET') return;
+        const after = Number(parsed.searchParams.get('after'));
+        fetchedAfter.push(after);
+        const page = replies.slice(after, after + 50);
+        const last = page.at(-1)?.cursor;
+        return response(route, page, { next_after: last < replies.length ? last : null });
+    }, async ({ open, dialog }) => {
+        await openThread(open, dialog);
+        await dialog.getByText('History message 120', { exact: true }).waitFor();
+        assert.equal(await dialog.getByRole('article').count(), 120);
+        assert.deepEqual(fetchedAfter, [0, 50, 100]);
+    }, { quickPoll: false });
+}
+
+async function launcherRefreshesAfterThreadCloses(browser) {
+    const receivingRead = deferred();
+    const completeRead = deferred();
+    let unread = 2;
+    await withWidget(browser, (route, url, parsed) => {
+        if (url === '/conversations') {
+            return response(route, [
+                { id: conversation, subject: 'Support request', unread },
+                { id: olderConversation, subject: 'Another support case', unread: 1 },
+            ]);
+        }
+        if (url === path + '/messages' && parsed.searchParams.get('after') === '0') {
+            return response(route, [{ cursor: 14, author: 'agent', body: 'Visible reply' }], { next_after: null });
+        }
+        if (url === path + '/read') {
+            receivingRead.resolve();
+            return completeRead.promise.then(() => {
+                unread = 0;
+                return response(route, { read_cursor: 14 });
+            });
+        }
+    }, async ({ page, open, dialog }) => {
+        await open.click();
+        await dialog.getByRole('button', { name: 'Messages', exact: true }).click();
+        const unreadCase = dialog.getByRole('button', { name: 'Support request · 2 unread' });
+        await unreadCase.waitFor();
+        assert.equal(await open.textContent(), 'YBee (3)');
+        try {
+            await unreadCase.click();
+            await dialog.getByText('Visible reply', { exact: true }).waitFor();
+            await receivingRead.promise;
+            await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+        } finally {
+            completeRead.resolve();
+        }
+        const launcher = page.getByRole('button', { name: 'Open YBee, 1 unread', exact: true });
+        await launcher.waitFor();
+        assert.equal(await launcher.textContent(), 'YBee (1)');
+    });
+}
+
 async function conversationRefreshKeepsOlderPageAndFocus(browser) {
     const refreshing = deferred();
     const completeRefresh = deferred();
@@ -225,6 +286,7 @@ async function newestHelpSearchWins(browser) {
     try {
         const checks = [
             replyKeepsControlsSafe, rejectedGuestCredentialRecovers, lateReadRetriesWithoutNewMessages,
+            longThreadCatchesUpOnOpen, launcherRefreshesAfterThreadCloses,
             conversationRefreshKeepsOlderPageAndFocus, newestHelpSearchWins,
         ];
         const results = await Promise.allSettled(checks.map((check) => check(browser)));
