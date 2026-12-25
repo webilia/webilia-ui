@@ -55,6 +55,7 @@ export function mount(script) {
     let screen = 'Home';
     let selected = null;
     let cursor = 0;
+    let acknowledgedCursor = 0;
     let generation = 0;
     let syncing = false;
     let sending = false;
@@ -117,12 +118,21 @@ export function mount(script) {
     }
 
     async function request(path, options = {}) {
-        const headers = { Accept: 'application/json', Authorization: 'Bearer ' + await credential() };
+        const sentToken = await credential();
+        const headers = { Accept: 'application/json', Authorization: 'Bearer ' + sentToken };
         const response = await fetchBounded(apiUrl.href.replace(/\/$/, '') + path, { ...options, headers, credentials: 'omit' });
         if (!response.ok) {
-            if (response.status === 401) token = null;
+            if (response.status === 401) {
+                if (token?.token === sentToken) token = null;
+                try {
+                    if (!identityUrl && getGuest()?.token === sentToken) window.localStorage.removeItem(storageKey);
+                } catch {
+                    // Browser storage may be restricted.
+                }
+            }
             const result = await response.json().catch(() => ({}));
             const message = {
+                401: 'Your support session expired. Try again or open support directly.',
                 404: 'This conversation is unavailable in this browser. Open Messages or reply to the support email.',
                 429: 'You’re sending requests quickly. Please try again shortly.',
             }[response.status] || (response.status === 422 && result.message) || 'Support is temporarily unavailable. Open support directly.';
@@ -200,8 +210,9 @@ export function mount(script) {
             const body = new FormData(form);
             if (!files.files.length) body.delete('attachments[]');
             body.set('idempotency_key', key);
+            const controls = Array.from(form.elements);
             sending = true;
-            submit.disabled = true;
+            for (const control of controls) control.disabled = true;
             say('Sending…');
             try {
                 const endpoint = initial ? '/chat' : '/conversations/' + thread + '/messages';
@@ -219,7 +230,7 @@ export function mount(script) {
                 if (version === generation) say(error.message);
             } finally {
                 sending = false;
-                submit.disabled = false;
+                for (const control of controls) control.disabled = false;
             }
         });
         return form;
@@ -261,11 +272,15 @@ export function mount(script) {
                     cursor = message.cursor;
                 }
             }
-            if (result.data.length && active()) {
-                const body = new FormData();
-                body.set('message_cursor', String(cursor));
-                await json(thread + '/read', { method: 'POST', body });
-                if (version === generation) messages.lastElementChild?.scrollIntoView({ block: 'nearest' });
+            if (active()) {
+                if (result.data.length) messages.lastElementChild?.scrollIntoView({ block: 'nearest' });
+                if (cursor > acknowledgedCursor) {
+                    const read = cursor;
+                    const body = new FormData();
+                    body.set('message_cursor', String(read));
+                    await json(thread + '/read', { method: 'POST', body });
+                    if (version === generation) acknowledgedCursor = read;
+                }
             }
             if (version === generation) say('');
         } finally {
@@ -277,8 +292,10 @@ export function mount(script) {
         const result = await json('/conversations?limit=25' + (before ? '&before=' + before : ''));
         if (version !== generation || !dialog.open) return;
         if (!before) {
-            list.replaceChildren();
             setUnread(result.data);
+            // Leave older pages and keyboard focus in place during background refresh.
+            if (list.dataset.browsingOlder || list.contains(root.activeElement)) return;
+            list.replaceChildren();
         }
         if (!result.data.length && !before) list.append(element('p', 'No conversations yet.'));
         for (const item of result.data) {
@@ -294,6 +311,7 @@ export function mount(script) {
         if (result.next_before) {
             const more = button('Older conversations');
             more.addEventListener('click', async () => {
+                list.dataset.browsingOlder = 'true';
                 more.remove();
                 try {
                     await listCases(version, list, result.next_before);
@@ -337,6 +355,7 @@ export function mount(script) {
                 await listCases(version);
             } else if (name === 'Thread') {
                 cursor = 0;
+                acknowledgedCursor = 0;
                 const messages = element('div', '', { class: 'messages', 'aria-label': 'Conversation' });
                 content.append(messages, composer(false));
                 await syncMessages(version);
@@ -368,12 +387,14 @@ export function mount(script) {
                 const results = element('div', '', { class: 'case-list' });
                 label.append(query);
                 form.append(label, element('button', 'Search', { type: 'submit' }));
+                let searchSequence = 0;
                 form.addEventListener('submit', async (event) => {
                     event.preventDefault();
+                    const sequence = ++searchSequence;
                     say('Searching…');
                     try {
                         const helpResults = await json('/help?q=' + encodeURIComponent(query.value));
-                        if (version !== generation) return;
+                        if (version !== generation || sequence !== searchSequence) return;
                         results.replaceChildren();
                         for (const row of helpResults.data) {
                             const url = new URL(row.url);
@@ -381,7 +402,7 @@ export function mount(script) {
                         }
                         say(helpResults.data.length ? '' : 'No matching articles found.');
                     } catch (error) {
-                        if (version === generation) say(error.message);
+                        if (version === generation && sequence === searchSequence) say(error.message);
                     }
                 });
                 content.append(form, results, anchor('Browse documentation', helpUrl));
