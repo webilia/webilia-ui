@@ -1,0 +1,34 @@
+*, *::before, *::after { box-sizing: border-box; }
+:host { font: 15px/1.5 system-ui, sans-serif; color: #201831; }
+button, input, textarea { font: inherit; }
+button, a, input, textarea { border-radius: .55rem; }
+button { border: 1px solid #cbc3d7; color: inherit; background: #fff; padding: .5rem .8rem; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+a { color: #46139a; text-underline-offset: .14em; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #7b47d0; outline-offset: 2px; }
+.launcher { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 2147483000;
+    border: 0; border-radius: 99px; background: #25123e; color: #fff; padding: .75rem 1.25rem; box-shadow: 0 8px 28px #29134940; font-weight: 650; }
+dialog { margin: auto 1rem 1rem auto; width: min(26rem, calc(100% - 2rem)); max-height: min(43rem, calc(100dvh - 2rem));
+    color: inherit; border: 1px solid #ded8e5; border-top: 5px solid var(--ybee-brand, #743ccd); border-radius: .9rem;
+    padding: 0; box-shadow: 0 16px 36px #25123e45; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #23163550; }
+header, footer, nav, .content, .status { padding: .75rem 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; background: #f6f1fc; }
+h2, h3, p { margin: 0; }
+h2 { font-size: 1.25rem; }
+nav { display: flex; gap: .35rem; flex-wrap: wrap; border-bottom: 1px solid #ebe4f1; }
+nav button[aria-pressed="true"] { color: #46139a; border-color: #7b47d0; background: #f5edff; }
+.status { color: #55306f; }
+.status:empty { display: none; }
+.content, form, .case-list, .messages { display: flex; flex-direction: column; gap: .75rem; min-height: 0; overflow-wrap: anywhere; }
+.content { overflow: auto; }
+.case-list button { text-align: left; }
+footer { border-top: 1px solid #ebe4f1; }
+label { display: grid; gap: .25rem; }
+input, textarea { width: 100%; padding: .55rem; border: 1px solid #cbc3d7; }
+.message { white-space: pre-wrap; }
+article { border-bottom: 1px solid #ebe4f1; padding-bottom: .6rem; }
+@media (max-width: 37rem) {
+    dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - .25rem); margin: auto 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
