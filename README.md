@@ -155,6 +155,6 @@ the configured panel accent color.
 
 ### YBee support widget
 
-The platform-neutral human chat widget builds to `dist/ybee/1.0.0/ybee.js`. Publish that bundle to the matching versioned Webilia CDN path. Load it with a deferred classic script and give existing support links a `data-ybee-open` attribute. Keep the link's normal destination as a fallback. Sites can provide `data-greeting`, `data-color`, `data-help`, and `data-support` values. My Webilia supplies the same-origin identity endpoint for signed-in customers.
+The platform-neutral support widget builds to `dist/ybee/1.1.0/ybee.js`. Publish that bundle to the matching versioned Webilia CDN path. Load it with a deferred classic script and give existing support links a `data-ybee-open` attribute. Keep the link's normal destination as a fallback. Sites can provide `data-greeting`, `data-color`, `data-help`, and `data-support` values. My Webilia supplies the same-origin identity endpoint for signed-in customers.
 
 [API setup and rollout](https://github.com/webilia/api/blob/main/docs/support-widget.md)

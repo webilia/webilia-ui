@@ -28,6 +28,8 @@ footer { border-top: 1px solid #ebe4f1; }
 label { display: grid; gap: .25rem; }
 input, textarea { width: 100%; padding: .55rem; border: 1px solid #cbc3d7; }
 .message { white-space: pre-wrap; }
+.assistant:empty { display: none; }
+.assistant-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
 article { border-bottom: 1px solid #ebe4f1; padding-bottom: .6rem; }
 @media (max-width: 37rem) {
     dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - .25rem); margin: auto 0 0; padding-bottom: env(safe-area-inset-bottom); }

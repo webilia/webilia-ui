@@ -56,7 +56,7 @@ for (const name of wordpressModules) {
 }
 
 // The support widget is a separate, versioned browser bundle for the CDN.
-const ybeeDir = resolve(root, 'dist/ybee/1.0.0');
+const ybeeDir = resolve(root, 'dist/ybee/1.1.0');
 await mkdir(ybeeDir, { recursive: true });
 await build({
   entryPoints: [resolve(root, 'assets/js/ybee.js')],
