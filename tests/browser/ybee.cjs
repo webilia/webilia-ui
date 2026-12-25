@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const { chromium } = require('playwright');
 
 const origin = 'http://127.0.0.1:8812';
-const widget = readFileSync(join(__dirname, '../../dist/ybee/1.0.0/ybee.js'));
+const widget = readFileSync(join(__dirname, '../../dist/ybee/1.1.0/ybee.js'));
 const conversation = '9732d3ee-5bcd-4fcc-a768-2afdb2133d4e';
 const olderConversation = 'c232c522-18c0-4224-8e3e-888bd02bf54f';
 const path = '/conversations/' + conversation;
@@ -247,6 +247,49 @@ async function conversationRefreshKeepsOlderPageAndFocus(browser) {
     });
 }
 
+async function assistantPresentsCitationsAndHandsOff(browser) {
+    const source = { title: 'Filters guide', url: 'https://docs.webilia.com/listdom/filters/#setup' };
+    const handedOff = { state: 'human', pending: false, feedback_message: null };
+    const answered = { state: 'active', pending: false, feedback_message: olderConversation };
+    let state = answered;
+    let submitted;
+    let handoff;
+    await withWidget(browser, (route, url, params) => {
+        if (url === '/profile') return response(route, { assistant_available: true });
+        if (url === '/chat') {
+            submitted = route.request().postData();
+            return response(route, { id: conversation });
+        }
+        if (url === path + '/messages') {
+            const messages = params.searchParams.get('after') === '0'
+                ? [{ cursor: 10, author: 'ai', body: 'Open the filters tab.', sources: [source, { title: 'Unsafe', url: 'javascript:alert(1)' }] }]
+                : [];
+            return response(route, messages, { assistant: state });
+        }
+        if (url === path + '/handoff') {
+            handoff = true;
+            state = handedOff;
+            return response(route, state);
+        }
+    }, async ({ open, dialog }) => {
+        await open.click();
+        await dialog.getByRole('button', { name: 'Ask YBee', exact: true }).click();
+        await dialog.getByLabel('Email for replies').fill('guest@example.test');
+        await dialog.getByLabel('Message', { exact: true }).fill('How do I add filters?');
+        await dialog.getByRole('button', { name: 'Send', exact: true }).click();
+        const citation = dialog.getByRole('link', { name: source.title, exact: true });
+        await citation.waitFor();
+        assert.equal(await citation.getAttribute('href'), source.url);
+        assert.equal(await dialog.getByRole('link', { name: 'Unsafe' }).count(), 0);
+        assert.match(submitted, /name="assist"\r\n\r\n1\r\n/);
+        await dialog.getByRole('button', { name: 'Talk to a human', exact: true }).click();
+        await dialog.getByText('Webilia Support will help with this conversation.', { exact: true }).waitFor();
+        assert.equal(handoff, true);
+        assert.equal(await dialog.getByRole('button', { name: 'Helpful', exact: true }).count(), 0);
+        assert(await citation.isVisible());
+    });
+}
+
 async function newestHelpSearchWins(browser) {
     const started = deferred();
     const completeFirst = deferred();
@@ -287,7 +330,7 @@ async function newestHelpSearchWins(browser) {
         const checks = [
             replyKeepsControlsSafe, rejectedGuestCredentialRecovers, lateReadRetriesWithoutNewMessages,
             longThreadCatchesUpOnOpen, launcherRefreshesAfterThreadCloses,
-            conversationRefreshKeepsOlderPageAndFocus, newestHelpSearchWins,
+            conversationRefreshKeepsOlderPageAndFocus, newestHelpSearchWins, assistantPresentsCitationsAndHandsOff,
         ];
         const results = await Promise.allSettled(checks.map((check) => check(browser)));
         for (const [index, result] of results.entries()) {

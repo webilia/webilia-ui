@@ -63,6 +63,7 @@ export function mount(script) {
     let unreadDirty = false;
     let sending = false;
     let replyExpectation = '';
+    let assistantRevision = 0;
     let lastLauncher;
     const navButtons = new Map();
 
@@ -183,9 +184,22 @@ export function mount(script) {
         }, delay);
     }
 
-    function composer(initial) {
+    function composer(initial, assist = false) {
         const form = element('form');
-        form.append(element('h3', initial ? 'Message the support team' : 'Reply'));
+        const title = element('h3', initial ? (assist ? 'Ask YBee' : 'Message the support team') : 'Reply');
+        form.append(title);
+        if (initial && assist) {
+            form.append(element('p', 'YBee uses your message and recent chat context to look up product help. Leave out passwords, payment details and license keys.'));
+            const human = button('Talk to a human');
+            human.addEventListener('click', () => {
+                assist = false;
+                title.textContent = 'Message the support team';
+                key = crypto.randomUUID();
+                human.remove();
+                form.querySelector('textarea').focus();
+            });
+            form.append(human);
+        }
         function field(label, input) {
             const wrapper = element('label', label);
             wrapper.append(input);
@@ -213,6 +227,7 @@ export function mount(script) {
             const body = new FormData(form);
             if (!files.files.length) body.delete('attachments[]');
             body.set('idempotency_key', key);
+            if (initial && assist) body.set('assist', '1');
             const controls = Array.from(form.elements);
             sending = true;
             for (const control of controls) control.disabled = true;
@@ -241,8 +256,24 @@ export function mount(script) {
 
     function renderMessage(message) {
         const item = element('article');
-        item.append(element('strong', message.author === 'customer' ? 'You' : 'Webilia Support'));
+        item.append(element('strong', { customer: 'You', ai: 'YBee' }[message.author] || 'Webilia Support'));
         if (message.body) item.append(element('p', message.body, { class: 'message' }));
+        if (message.author === 'ai' && message.sources?.length) {
+            const sources = element('ul', '', { 'aria-label': 'Sources' });
+            for (const source of message.sources) {
+                try {
+                    const url = new URL(source.url);
+                    if (url.protocol === 'https:' && !url.username && !url.password) {
+                        const row = element('li');
+                        row.append(anchor(source.title, url.href));
+                        sources.append(row);
+                    }
+                } catch {
+                    // Ignore malformed citation URLs.
+                }
+            }
+            if (sources.childElementCount) item.append(sources);
+        }
         for (const file of message.attachments || []) {
             if (!idPattern.test(file.id)) continue;
             const download = button(file.filename);
@@ -261,6 +292,54 @@ export function mount(script) {
         return item;
     }
 
+    function renderAssistant(version, state) {
+        const panel = content.querySelector('.assistant');
+        if (!panel || !state) return;
+        const key = JSON.stringify(state);
+        if (panel.dataset.state === key) return;
+        panel.dataset.state = key;
+        panel.replaceChildren();
+        if (state.state === 'human') {
+            panel.append(element('p', 'Webilia Support will help with this conversation.', { role: 'status' }));
+            return;
+        }
+
+        const thread = '/conversations/' + selected;
+        const actions = element('div', '', { class: 'assistant-actions' });
+        function action(label, path, fields = {}) {
+            const control = button(label);
+            control.addEventListener('click', async () => {
+                const controls = Array.from(actions.querySelectorAll('button'));
+                const body = new FormData();
+                for (const [field, value] of Object.entries(fields)) body.set(field, value);
+                for (const item of controls) item.disabled = true;
+                assistantRevision++;
+                try {
+                    const result = await json(thread + path, { method: 'POST', body });
+                    if (version !== generation || !dialog.open) return;
+                    renderAssistant(version, result.data);
+                    say('');
+                    schedule(1000);
+                } catch (error) {
+                    if (version === generation) say(error.message);
+                } finally {
+                    assistantRevision++;
+                    for (const item of controls) item.disabled = false;
+                }
+            });
+            actions.append(control);
+        }
+
+        if (state.pending) panel.append(element('p', 'YBee is looking for an answer…', { role: 'status' }));
+        if (state.state === 'resolved') panel.append(element('p', 'Thanks for your feedback.', { role: 'status' }));
+        action('Talk to a human', '/handoff');
+        if (idPattern.test(state.feedback_message || '')) {
+            action('Helpful', '/feedback', { message: state.feedback_message, helpful: '1' });
+            action('Still need help', '/feedback', { message: state.feedback_message, helpful: '0' });
+        }
+        panel.append(actions);
+    }
+
     async function syncMessages(version) {
         if (!selected || !idPattern.test(selected) || syncing === version) return;
         const thread = '/conversations/' + selected;
@@ -272,6 +351,7 @@ export function mount(script) {
             // Catch up in batches to stay within the API's per-minute limit.
             for (let page = 0; page < 3; page++) {
                 const after = cursor;
+                const statusRevision = assistantRevision;
                 const result = await json(thread + '/messages?limit=50&after=' + after);
                 if (version !== generation || !dialog.open) return;
                 for (const message of result.data) {
@@ -279,6 +359,9 @@ export function mount(script) {
                         messages.append(renderMessage(message));
                         cursor = message.cursor;
                     }
+                }
+                if (statusRevision === assistantRevision && !content.querySelector('.assistant button:disabled')) {
+                    renderAssistant(version, result.assistant);
                 }
                 catchingUp = cursor > after && result.next_after === cursor;
                 if (!catchingUp || !active()) break;
@@ -375,16 +458,21 @@ export function mount(script) {
                 content.append(element('h3', greeting || 'How can we help?'));
                 const expectation = element('p', replyExpectation);
                 content.append(expectation);
-                const contact = button('Message a person');
+                const contact = button('Talk to a human');
                 contact.addEventListener('click', () => show('New'));
                 content.append(contact);
                 const profile = await json('/profile');
                 if (generation === version) {
                     replyExpectation = profile.data.reply_expectation;
                     expectation.textContent = replyExpectation;
+                    if (profile.data.assistant_available) {
+                        const ask = button('Ask YBee');
+                        ask.addEventListener('click', () => show('NewYBee'));
+                        content.insertBefore(ask, contact);
+                    }
                 }
-            } else if (name === 'New') {
-                content.append(composer(true));
+            } else if (name === 'New' || name === 'NewYBee') {
+                content.append(composer(true, name === 'NewYBee'));
                 if (replyExpectation) content.prepend(element('p', replyExpectation));
             } else if (name === 'Messages') {
                 content.append(element('div', '', { class: 'case-list' }));
@@ -393,7 +481,7 @@ export function mount(script) {
                 cursor = 0;
                 acknowledgedCursor = 0;
                 const messages = element('div', '', { class: 'messages', 'aria-label': 'Conversation' });
-                content.append(messages, composer(false));
+                content.append(element('div', '', { class: 'assistant' }), messages, composer(false));
                 await syncMessages(version);
             } else if (name === 'Tickets') {
                 const [forms, tickets] = await Promise.all([json('/forms'), json('/conversations?limit=10&ticket_only=1')]);
